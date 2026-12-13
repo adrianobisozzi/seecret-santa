@@ -168,11 +168,22 @@ label.f{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
 #rev .ev{color:var(--gold);font-weight:600;font-size:15px}
 #rev h1{font-size:clamp(34px,8vw,48px);margin:8px 0 6px}
 #rev p{color:#d7e6dc;margin:0}
-.gift{width:220px;height:220px;margin:28px auto 18px;display:block;cursor:pointer;background:none;padding:0;min-height:0;border-radius:0}
-.gift svg{width:100%;height:100%;overflow:visible}
+.gift{width:220px;height:220px;margin:28px auto 18px;display:block;cursor:pointer;background:none;padding:0;min-height:0;border-radius:0;position:relative;--a:0;--g:0}
+.gift svg{width:100%;height:100%;overflow:visible;position:relative}
+.gift::before{content:"";position:absolute;inset:-40%;border-radius:50%;background:radial-gradient(circle,rgba(255,215,120,.95),rgba(231,181,74,.35) 40%,transparent 68%);opacity:var(--g);transform:scale(calc(.6 + var(--g)*.6));transition:opacity .5s,transform .5s;pointer-events:none}
+.gift.shake svg{animation:sh .13s infinite}
+@keyframes sh{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(calc(var(--a)*-1px),calc(var(--a)*-.4px)) rotate(calc(var(--a)*-.8deg))}75%{transform:translate(calc(var(--a)*1px),calc(var(--a)*.3px)) rotate(calc(var(--a)*.8deg))}}
+.tap.pop{animation:pop .45s cubic-bezier(.2,1.8,.4,1)}
+.tap.big{font-family:"DM Serif Display",Georgia,serif;font-size:56px;line-height:1;color:var(--gold);font-weight:400}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+#flash.go{animation:fl .7s ease-out}
+@keyframes fl{0%{opacity:0}15%{opacity:.9}100%{opacity:0}}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.name{letter-spacing:.01em}
 .lid{transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .6s}
 .open .lid{transform:translateY(-90px) rotate(-18deg);opacity:0}
-.gift:not(.open) .bx{animation:wig 2.4s infinite}
+.gift:not(.open):not(.shake) .bx{animation:wig 2.4s infinite}
 @keyframes wig{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-4deg)}90%{transform:rotate(4deg)}95%{transform:rotate(-2deg)}}
 .bx{transform-origin:100px 180px}
 .name{font-family:"DM Serif Display",Georgia,serif;font-size:clamp(40px,11vw,64px);line-height:1.05;color:#fff;opacity:0;transform:scale(.6);transition:all .6s .35s}
@@ -184,6 +195,8 @@ label.f{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
 <section id="rev" class="hidden">
   <div class="box" id="revBox"></div>
 </section>
+<div id="flash"></div>
+<canvas id="conf"></canvas>
 
 <script>
 {
@@ -261,9 +274,60 @@ function route(){
   const d=dec(h);
   if(!d||!d.g||!d.r){$('revBox').innerHTML='<div class="bad"><h1>Questo link non funziona</h1><p>Chiedi all\'organizzatore di rimandartelo.</p></div>';return}
   $('revBox').innerHTML=`${d.e?`<div class="ev">${esc(d.e)}</div>`:''}<h1>Ciao ${esc(d.g)}!</h1><p>Dentro il pacco c'è la persona a cui farai il regalo.</p><button class="gift" id="gift" aria-label="Apri il regalo">${GIFT}</button><div class="tap" id="tap">Tocca il pacco per estrarre</div><div id="out" aria-live="polite"></div>`;
-  $('gift').addEventListener('click',()=>{const g=$('gift');if(g.classList.contains('open'))return;g.classList.add('open');$('tap').textContent='Farai il regalo a';
-    $('out').innerHTML=`<div class="name">${esc(d.r)}</div>${d.b?`<div class="note">${esc(d.b)}</div>`:''}<p style="margin-top:16px;font-size:14px">Mi raccomando, acqua in bocca! 🤫</p>`;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>$('revBox').classList.add('shown')))});
+  let busy=false;
+  $('gift').addEventListener('click',async()=>{if(busy)return;busy=true;await reveal(d)});
+}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let AC=null;
+function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function noiseBuf(ac,sec){const b=ac.createBuffer(1,ac.sampleRate*sec,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;return b}
+function drumroll(dur){const ac=audio();if(!ac)return;try{
+  const src=ac.createBufferSource();src.buffer=noiseBuf(ac,dur+.3);
+  const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.7;
+  const g=ac.createGain();g.gain.value=0;src.connect(f).connect(g).connect(ac.destination);
+  const t0=ac.currentTime;let t=0;
+  while(t<dur){const p=t/dur,iv=.11-.075*p,v=.08+.32*p*p;g.gain.setValueAtTime(v,t0+t);g.gain.exponentialRampToValueAtTime(.005,t0+t+iv*.85);t+=iv}
+  src.start(t0);src.stop(t0+dur+.2);
+}catch(e){}}
+function tada(){const ac=audio();if(!ac)return;try{
+  const t0=ac.currentTime;
+  const s=ac.createBufferSource();s.buffer=noiseBuf(ac,1.6);const hf=ac.createBiquadFilter();hf.type='highpass';hf.frequency.value=3000;const cg=ac.createGain();
+  cg.gain.setValueAtTime(.35,t0);cg.gain.exponentialRampToValueAtTime(.001,t0+1.5);s.connect(hf).connect(cg).connect(ac.destination);s.start(t0);
+  [523.25,659.25,783.99,1046.5].forEach((fq,i)=>{const o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.value=fq;const st=t0+.05+i*.09;
+    og.gain.setValueAtTime(0,st);og.gain.linearRampToValueAtTime(.16,st+.02);og.gain.exponentialRampToValueAtTime(.001,st+1.6);o.connect(og).connect(ac.destination);o.start(st);o.stop(st+1.7)});
+}catch(e){}}
+function confetti(){
+  const cv=$('conf'),cx=cv.getContext('2d'),W=cv.width=innerWidth,H=cv.height=innerHeight;
+  const cols=['#c8202f','#e7b54a','#ffffff','#7fd1a2','#e0303f'];
+  const P=Array.from({length:180},()=>({x:W/2,y:H*.42,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,s:Math.random()*7+4,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[Math.random()*cols.length|0]}));
+  const end=performance.now()+3800;
+  const step=now=>{cx.clearRect(0,0,W,H);for(const p of P){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()}
+    if(now<end)requestAnimationFrame(step);else cx.clearRect(0,0,W,H)};
+  requestAnimationFrame(step);
+}
+async function scramble(el,txt,ms){
+  const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ',n=txt.length,t0=performance.now();
+  while(true){const p=Math.min(1,(performance.now()-t0)/ms),k=Math.floor(p*n);
+    el.textContent=[...txt].map((ch,i)=>i<k||ch===' '?ch:L[Math.random()*26|0]).join('');
+    if(p>=1)break;await sleep(40)}
+  el.textContent=txt;
+}
+async function reveal(d){
+  const g=$('gift'),tap=$('tap');
+  const say=(t,big)=>{tap.textContent=t;tap.classList.toggle('big',!!big);tap.classList.remove('pop');void tap.offsetWidth;tap.classList.add('pop')};
+  if(!reduce){
+    const steps=[['Mescolo i bigliettini…',1100,2,.15],['Ci siamo quasi…',1000,4,.35],['3',700,6,.55,1],['2',700,9,.75,1],['1',800,13,1,1]];
+    drumroll(steps.reduce((a,s)=>a+s[1],0)/1000);
+    g.classList.add('shake');
+    for(const [t,ms,a,gl,big] of steps){say(t,big);g.style.setProperty('--a',a);g.style.setProperty('--g',gl);await sleep(ms)}
+    g.classList.remove('shake');$('flash').classList.add('go');tada();confetti();
+  }
+  g.classList.add('open');g.style.setProperty('--g',.5);say('Farai il regalo a');
+  $('out').innerHTML=`<div class="name" id="nmOut"></div>${d.b?`<div class="note">${esc(d.b)}</div>`:''}<p style="margin-top:16px;font-size:14px">Mi raccomando, acqua in bocca! 🤫</p>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$('revBox').classList.add('shown')));
+  if(reduce)$('nmOut').textContent=d.r;else await scramble($('nmOut'),d.r,1300);
 }
 window.addEventListener('hashchange',route);
 render();route();
