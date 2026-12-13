@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estrazione Secret Santa</title>
+<meta name="claude:search" content="Organizzatore di Secret Santa (Babbo Natale segreto): inserisci i partecipanti, indica chi non deve estrarre chi, fai il sorteggio e invia a ognuno un link personale. Aprendo il link la persona scarta un regalo e scopre a chi fare il dono. Grafica natalizia verde abete e rossa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f3,#0d1a14);--card:light-dark(#fff,#15261e);--ink:light-dark(#14231b,#eef3ef);--mute:light-dark(#5b6b62,#9fb2a7);--line:light-dark(#e4ddd2,#26392f);--soft:light-dark(#fdecee,#3a1a1e);--pine:#1f4d36;--red:#c8202f;--gold:#e7b54a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:600}
+button:focus-visible,input:focus-visible,a:focus-visible,label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.btn{background:var(--red);color:#fff}.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+input[type=text]{font-size:16px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--pine);color:#fff;padding:36px 16px 44px}
+.hero .in{max-width:1000px;margin:auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero h1{font-size:clamp(36px,6vw,52px)}
+.hero p{color:#d7e6dc;max-width:46ch;margin:12px 0 0}
+.hero svg{width:100%;max-width:260px;justify-self:center}
+@media(max-width:640px){.hero .in{grid-template-columns:1fr}.hero svg{max-width:150px;order:-1}}
+</style>
+<header class="hero" id="orgHero">
+  <div class="in">
+    <div>
+      <h1>Estrazione Secret Santa</h1>
+      <p>Aggiungi i partecipanti, indica chi non deve estrarre chi, fai il sorteggio e manda a ognuno il suo link personale. Nessuno vede l'abbinamento degli altri.</p>
+    </div>
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <rect x="30" y="80" width="140" height="105" rx="8" fill="#c8202f"/>
+      <rect x="20" y="58" width="160" height="34" rx="6" fill="#e0303f"/>
+      <rect x="88" y="58" width="24" height="127" fill="#e7b54a"/>
+      <path d="M100 58c-20-34-56-30-50-8 4 14 34 10 50 8zM100 58c20-34 56-30 50-8-4 14-34 10-50 8z" fill="#e7b54a"/>
+      <circle cx="100" cy="58" r="9" fill="#d29b2c"/>
+      <g fill="#fff" opacity=".8"><circle cx="18" cy="24" r="3"/><circle cx="178" cy="30" r="2.5"/><circle cx="160" cy="8" r="2"/><circle cx="40" cy="6" r="2"/></g>
+    </svg>
+  </div>
+</header>
+
+<style>
+main{max-width:1000px;margin:auto;padding:24px 16px 60px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:20px}
+.panel h2{font-size:28px;margin-bottom:6px}
+.step{display:inline-block;background:var(--red);color:#fff;border-radius:999px;font:600 13px Inter,sans-serif;padding:2px 10px;margin-bottom:8px}
+.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>input{flex:1 1 200px}
+label.f{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.names{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tag{display:inline-flex;align-items:center;gap:2px;border:1.5px solid var(--line);border-radius:999px;padding-left:14px;font-weight:600}
+.tag button{background:transparent;color:var(--mute);min-height:40px;min-width:40px;padding:0;font-size:20px;border-radius:999px}
+.help{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px;margin-bottom:14px}
+.person{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.person h3{margin:0 0 4px;font-size:18px}
+.person .q{font-size:14px;color:var(--mute);margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px 0 10px;border-radius:10px;border:1.5px solid var(--line);cursor:pointer;font-size:15px}
+.opt input{width:20px;height:20px;accent-color:var(--red);margin:0}
+.opt:has(input:checked){border-color:var(--red);background:var(--soft);font-weight:600}
+.can{font-size:14px;margin-top:10px}.can b{color:var(--pine)}
+:root[data-theme=dark] .can b{color:#7fd1a2}
+.warn{color:var(--red);font-weight:600}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--red);margin-top:2px;flex:none}
+.msg{margin-top:12px;font-weight:600}.msg.err{color:var(--red)}
+.empty{color:var(--mute);padding:8px 0 0}
+.hint{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+<main id="org">
+  <section class="panel">
+    <span class="step">Passo 1</span>
+    <h2>L'evento</h2>
+    <p class="sub">Questi dati compaiono a tutti nella pagina dell'estrazione.</p>
+    <div class="grid2">
+      <div><label class="f" for="ev">Nome dell'evento</label><input type="text" id="ev" placeholder="Natale in ufficio 2026"></div>
+      <div><label class="f" for="bud">Budget / note</label><input type="text" id="bud" placeholder="Max 25 €, scambio il 23 dicembre"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <span class="step">Passo 2</span>
+    <h2>Partecipanti</h2>
+    <p class="sub">Scrivi un nome e premi Aggiungi. Servono almeno 3 persone.</p>
+    <form class="row" id="addF">
+      <input type="text" id="nm" placeholder="Nome" autocomplete="off">
+      <button class="btn" type="submit">Aggiungi</button>
+    </form>
+    <div class="names" id="names"></div>
+  </section>
+
+  <section class="panel">
+    <span class="step">Passo 3 · facoltativo</span>
+    <h2>Esclusioni</h2>
+    <div class="help"><b>A cosa servono:</b> evitano abbinamenti che non vuoi. Per ogni persona spunta chi <b>non</b> deve uscirle.<br>Esempio: Marco e Giulia sono una coppia → nella scheda di Marco spunta Giulia. Se non ti serve, salta questo passo.</div>
+    <label class="check"><input type="checkbox" id="both" checked><span><b>Esclusioni reciproche</b><br><span style="color:var(--mute)">Se spunti Giulia per Marco, vale anche al contrario: Giulia non estrarrà Marco.</span></span></label>
+    <div id="list"></div>
+  </section>
+
+  <section class="panel">
+    <span class="step">Passo 4</span>
+    <h2>Sorteggio</h2>
+    <p class="sub">Il sorteggio avviene qui; ogni risultato viene sigillato nel link della persona.</p>
+    <div class="row">
+      <button class="btn" id="drawB">Fai il sorteggio</button>
+      <button class="ghost" id="resetB">Cancella tutto</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </section>
+
+  <style>
+  .links{display:grid;gap:10px;margin-top:6px}
+  .lk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .lk span{font-weight:600}.lk small{display:block;color:var(--mute);font-weight:400;overflow-wrap:anywhere;font-size:13px}
+  .lk a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#25d366;color:#08301a;font-weight:600;text-decoration:none}
+  @media(max-width:520px){.lk{grid-template-columns:1fr 1fr}.lk>div{grid-column:1/-1}}
+  </style>
+  <section class="panel hidden" id="res">
+    <span class="step">Passo 5</span>
+    <h2>Invia i link</h2>
+    <p class="sub">Ogni link vale solo per quella persona: mandalo in privato.</p>
+    <div class="links" id="links"></div>
+    <div class="row" style="margin-top:14px"><button class="ghost" id="allB">Copia tutti i link</button></div>
+  </section>
+
+  <style>
+  .rec{display:grid;gap:8px}
+  .rc{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+  .rc .ar{color:var(--mute)}
+  .seal{justify-self:start;min-height:40px;border-radius:999px;background:var(--pine);color:#fff;font-size:14px;padding:0 14px}
+  .seal.on{background:transparent;color:var(--ink);border:1.5px solid var(--line);font-weight:700}
+  textarea{width:100%;font:13px/1.4 ui-monospace,monospace;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:10px;min-height:70px}
+  </style>
+  <section class="panel hidden" id="recP">
+    <h2>Registro estrazioni</h2>
+    <p class="sub" id="recWhen"></p>
+    <div class="rec" id="rec"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="ghost" id="showAllB">Mostra tutti</button>
+      <button class="ghost" id="bkB">Copia codice di backup</button>
+    </div>
+    <p class="hint">Il registro è salvato in questo browser. Conserva il codice di backup (ad esempio mandalo a te stesso per email) nel caso cambi dispositivo o cancelli i dati del browser.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Ripristina un sorteggio</h2>
+    <p class="sub">Incolla un codice di backup per recuperare partecipanti, link e registro.</p>
+    <textarea id="bkIn" placeholder="Incolla qui il codice di backup"></textarea>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="rsB">Ripristina</button></div>
+    <div class="msg" id="rsMsg" role="status"></div>
+  </section>
+</main>
+
+<style>
+#rev{min-height:100vh;background:var(--pine);color:#fff;display:grid;place-items:center;padding:32px 16px;text-align:center}
+#rev .box{max-width:460px;width:100%}
+#rev .ev{color:var(--gold);font-weight:600;font-size:15px}
+#rev h1{font-size:clamp(34px,8vw,48px);margin:8px 0 6px}
+#rev p{color:#d7e6dc;margin:0}
+.gift{width:220px;height:220px;margin:28px auto 18px;display:block;cursor:pointer;background:none;padding:0;min-height:0;border-radius:0}
+.gift svg{width:100%;height:100%;overflow:visible}
+.lid{transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .6s}
+.open .lid{transform:translateY(-90px) rotate(-18deg);opacity:0}
+.gift:not(.open) .bx{animation:wig 2.4s infinite}
+@keyframes wig{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-4deg)}90%{transform:rotate(4deg)}95%{transform:rotate(-2deg)}}
+.bx{transform-origin:100px 180px}
+.name{font-family:"DM Serif Display",Georgia,serif;font-size:clamp(40px,11vw,64px);line-height:1.05;color:#fff;opacity:0;transform:scale(.6);transition:all .6s .35s}
+.shown .name{opacity:1;transform:none}
+.note{margin-top:18px;background:rgba(255,255,255,.1);border-radius:12px;padding:12px 14px;font-size:15px}
+.tap{margin-top:4px;font-weight:600;color:#fff}
+.bad h1{font-size:34px}
+</style>
+<section id="rev" class="hidden">
+  <div class="box" id="revBox"></div>
+</section>
+
+<script>
+{
+const BASE='';
+const K='santa-claus-2026-north-pole';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={people:[],ex:{},ev:'',bud:'',both:true,links:null,draw:null};
+try{const v=JSON.parse(localStorage.getItem('ss-state')||'null');if(v)S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{localStorage.setItem('ss-state',JSON.stringify(S))}catch(e){}};
+
+function enc(o){const b=new TextEncoder().encode(JSON.stringify(o));let h='ss';b.forEach((x,i)=>{h+=((x^K.charCodeAt(i%K.length))&255).toString(16).padStart(2,'0')});return h}
+function dec(h){if(!/^ss([0-9a-f]{2})+$/.test(h))return null;const a=[];for(let i=2;i<h.length;i+=2)a.push(parseInt(h.substr(i,2),16)^K.charCodeAt(((i-2)/2)%K.length));try{return JSON.parse(new TextDecoder().decode(new Uint8Array(a)))}catch(e){return null}}
+
+function blocked(a,b){return a===b||(S.ex[a]||[]).includes(b)||(S.both&&(S.ex[b]||[]).includes(a))}
+
+function render(){
+  $('ev').value=S.ev;$('bud').value=S.bud;$('both').checked=S.both;
+  const P=S.people;
+  $('names').innerHTML=P.length?P.map((p,i)=>`<span class="tag">${esc(p)}<button data-del="${i}" aria-label="Rimuovi ${esc(p)}">×</button></span>`).join(''):'<div class="empty">Nessun partecipante.</div>';
+  $('list').innerHTML=P.length<2?'<div class="empty">Aggiungi prima i partecipanti.</div>':P.map((p,i)=>{
+    const others=P.filter(q=>q!==p),can=others.filter(q=>!blocked(p,q));
+    return `<div class="person"><h3>${esc(p)}</h3><div class="q">${esc(p)} non deve estrarre:</div><div class="opts">${others.map(q=>{const own=(S.ex[p]||[]).includes(q),rev=S.both&&(S.ex[q]||[]).includes(p)&&!own;return `<label class="opt"><input type="checkbox" data-p="${i}" data-q="${esc(q)}" ${own||rev?'checked':''} ${rev?'disabled title="Escluso perché reciproco"':''}>${esc(q)}${rev?' <small style="color:var(--mute)">(reciproco)</small>':''}</label>`}).join('')}</div><div class="can">${can.length?`Può estrarre: <b>${can.map(esc).join(', ')}</b>`:'<span class="warn">Non può estrarre nessuno: togli qualche esclusione.</span>'}</div></div>`}).join('');
+  if(S.links){$('res').classList.remove('hidden');$('links').innerHTML=S.links.map(l=>`<div class="lk"><div><span>${esc(l.g)}</span><small>${esc(l.u)}</small></div><button class="ghost" data-copy="${esc(l.u)}">Copia</button><a href="https://wa.me/?text=${encodeURIComponent(shareText(l))}">WhatsApp</a></div>`).join('')}
+  else $('res').classList.add('hidden');
+  if(S.draw){$('recP').classList.remove('hidden');$('recWhen').textContent='Sorteggio del '+new Date(S.drawnAt).toLocaleString('it-IT')+'. Gli abbinamenti restano coperti finché non li tocchi.';
+    $('rec').innerHTML=Object.keys(S.draw).map(g=>`<div class="rc"><span>${esc(g)}</span><span class="ar">→</span><button class="seal" data-g="${esc(g)}">Tocca per vedere</button></div>`).join('')}
+  else $('recP').classList.add('hidden');
+}
+function shareText(l){return `Ciao ${l.g}! 🎁 Ecco il tuo link per il Secret Santa${S.ev?' di '+S.ev:''}. Aprilo per scoprire a chi devi fare il regalo (acqua in bocca!): ${l.u}`}
+function invalidate(){if(S.links){S.links=null;S.draw=null;say('Hai modificato i dati: rifai il sorteggio prima di inviare i link.')}}
+function say(t,err){$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')}
+
+function draw(){
+  const P=S.people;if(P.length<3)return null;
+  const order=[...P].sort(()=>Math.random()-.5);
+  for(let attempt=0;attempt<200;attempt++){
+    const used=new Set(),res={};
+    const go=i=>{if(i===order.length)return true;const g=order[i];const opts=P.filter(r=>!used.has(r)&&!blocked(g,r)).sort(()=>Math.random()-.5);for(const r of opts){used.add(r);res[g]=r;if(go(i+1))return true;used.delete(r)}return false};
+    if(go(0))return res;
+  }
+  return null;
+}
+
+$('addF').addEventListener('submit',e=>{e.preventDefault();const v=$('nm').value.trim();if(!v)return;if(S.people.some(p=>p.toLowerCase()===v.toLowerCase())){say(v+' è già nella lista.',1);return}S.people.push(v);$('nm').value='';invalidate();save();render();$('nm').focus()});
+$('names').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;const p=S.people[+d.dataset.del];S.people.splice(+d.dataset.del,1);delete S.ex[p];for(const k in S.ex)S.ex[k]=S.ex[k].filter(x=>x!==p);invalidate();save();render()});
+$('list').addEventListener('change',e=>{const c=e.target.closest('[data-q]');if(!c)return;const p=S.people[+c.dataset.p],q=c.dataset.q;const a=S.ex[p]||(S.ex[p]=[]);if(c.checked){if(!a.includes(q))a.push(q)}else a.splice(a.indexOf(q),1);invalidate();save();render()});
+$('ev').addEventListener('input',e=>{S.ev=e.target.value;invalidate();save()});
+$('bud').addEventListener('input',e=>{S.bud=e.target.value;invalidate();save()});
+$('both').addEventListener('change',e=>{S.both=e.target.checked;invalidate();save();render()});
+$('drawB').addEventListener('click',()=>{
+  if(S.people.length<3){say('Aggiungi almeno 3 persone.',1);return}
+  const r=draw();if(!r){say('Con queste esclusioni non esiste un sorteggio valido. Togline qualcuna e riprova.',1);return}
+  const base=(BASE||location.href.split('#')[0]);
+  S.links=S.people.map(g=>({g,u:base+'#'+enc({g,r:r[g],e:S.ev,b:S.bud})}));
+  S.draw=r;S.drawnAt=Date.now();
+  save();render();say('Fatto! Manda a ognuno il suo link.');$('res').scrollIntoView({behavior:'smooth'});
+});
+$('resetB').addEventListener('click',()=>{const b=$('resetB');if(b.dataset.sure){S={people:[],ex:{},ev:'',bud:'',both:true,links:null,draw:null};save();render();say('');b.textContent='Cancella tutto';delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Tocca di nuovo per cancellare';setTimeout(()=>{b.textContent='Cancella tutto';delete b.dataset.sure},3000)}});
+async function copy(t,btn){const o=btn.textContent;try{await navigator.clipboard.writeText(t);btn.textContent='Copiato'}catch(e){btn.textContent='Copia non riuscita'}setTimeout(()=>btn.textContent=o,1500)}
+$('links').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.dataset.copy,b)});
+$('allB').addEventListener('click',e=>copy(S.links.map(l=>l.g+': '+l.u).join('\n'),e.target));
+$('rec').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const on=b.classList.toggle('on');b.textContent=on?S.draw[b.dataset.g]:'Tocca per vedere'});
+$('showAllB').addEventListener('click',e=>{const bs=[...document.querySelectorAll('#rec .seal')];const show=!bs.every(b=>b.classList.contains('on'));bs.forEach(b=>{b.classList.toggle('on',show);b.textContent=show?S.draw[b.dataset.g]:'Tocca per vedere'});e.target.textContent=show?'Copri tutti':'Mostra tutti'});
+$('bkB').addEventListener('click',e=>copy(enc(S),e.target));
+$('rsB').addEventListener('click',()=>{const v=dec($('bkIn').value.trim().replace(/\s/g,''));const m=$('rsMsg');
+  if(!v||!Array.isArray(v.people)){m.textContent='Codice di backup non valido.';m.className='msg err';return}
+  S=Object.assign({people:[],ex:{},ev:'',bud:'',both:true,links:null,draw:null},v);save();render();$('bkIn').value='';m.textContent='Ripristinato.';m.className='msg'});
+
+const GIFT=`<svg viewBox="0 0 200 200"><g class="bx"><rect x="30" y="85" width="140" height="100" rx="8" fill="#c8202f"/><rect x="88" y="85" width="24" height="100" fill="#e7b54a"/></g><g class="lid"><rect x="20" y="62" width="160" height="30" rx="6" fill="#e0303f"/><rect x="88" y="62" width="24" height="30" fill="#e7b54a"/><path d="M100 62c-20-34-56-30-50-8 4 14 34 10 50 8zM100 62c20-34 56-30 50-8-4 14-34 10-50 8z" fill="#e7b54a"/><circle cx="100" cy="62" r="9" fill="#d29b2c"/></g></svg>`;
+function route(){
+  const h=location.hash.slice(1);
+  if(!h){$('rev').classList.add('hidden');$('org').classList.remove('hidden');$('orgHero').classList.remove('hidden');return}
+  $('org').classList.add('hidden');$('orgHero').classList.add('hidden');$('rev').classList.remove('hidden');
+  const d=dec(h);
+  if(!d||!d.g||!d.r){$('revBox').innerHTML='<div class="bad"><h1>Questo link non funziona</h1><p>Chiedi all\'organizzatore di rimandartelo.</p></div>';return}
+  $('revBox').innerHTML=`${d.e?`<div class="ev">${esc(d.e)}</div>`:''}<h1>Ciao ${esc(d.g)}!</h1><p>Dentro il pacco c'è la persona a cui farai il regalo.</p><button class="gift" id="gift" aria-label="Apri il regalo">${GIFT}</button><div class="tap" id="tap">Tocca il pacco per estrarre</div><div id="out" aria-live="polite"></div>`;
+  $('gift').addEventListener('click',()=>{const g=$('gift');if(g.classList.contains('open'))return;g.classList.add('open');$('tap').textContent='Farai il regalo a';
+    $('out').innerHTML=`<div class="name">${esc(d.r)}</div>${d.b?`<div class="note">${esc(d.b)}</div>`:''}<p style="margin-top:16px;font-size:14px">Mi raccomando, acqua in bocca! 🤫</p>`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>$('revBox').classList.add('shown')))});
+}
+window.addEventListener('hashchange',route);
+render();route();
+}
+</script>
+</body>
+</html>
